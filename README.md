@@ -1,12 +1,4 @@
 # Unfiltered
-
-## Why I built this
-
-I wanted a place to write down what I actually think, even when the words are messy. I also wanted to get better at written English without feeling like every entry needed to be polished.
-
-Unfiltered is the journal I wanted to use. It runs on my computer, encrypts my entries, and keeps my original words exactly as I saved them. If I want writing feedback, I choose which thought to send to Gemini. Its suggestions sit beside my original.
-Unfiltered is a local journal for saving original thoughts and optionally using Gemini as an English writing tutor. Once you save a thought permanently, you can read it, copy it, and append reflections.
-
 <!-- Place this image directly below the existing # Unfiltered heading. -->
 
 ![Unfiltered wordmark and u. monogram on a charcoal and slate-blue background](docs/images/unfiltered-cover.png)
