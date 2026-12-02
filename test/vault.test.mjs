@@ -241,6 +241,13 @@ test('opt-in Gemini request, mocked failures, validation, concurrency and persis
     assert.ok(!options.body.includes('Unrelated entry'));
     if (outcome === 'quota') return new Response(null, { status: 429 });
     if (outcome === 'unavailable') return new Response(null, { status: 404 });
+    if (outcome === 'provider-delay') return new Response(null, { status: 503, headers: { 'Retry-After': '30' } });
+    if (outcome === 'server-error') return new Response('Private upstream details', { status: 500 });
+    if (outcome === 'overloaded') return new Response(null, { status: 503 });
+    if (outcome === 'retry') {
+      outcome = 'success';
+      return new Response(null, { status: 503 });
+    }
     if (outcome === 'network') throw new TypeError('Failed to fetch');
     if (outcome === 'safety') return Response.json({ promptFeedback: { blockReason: 'SAFETY' } });
     if (outcome === 'manual') return Response.json({ candidates: [{
@@ -267,21 +274,32 @@ test('opt-in Gemini request, mocked failures, validation, concurrency and persis
   assert.equal(settings.configured, true);
   assert.ok(!JSON.stringify(settings).includes(mockKey));
   assert.equal(calls, 0);
-  for (const [mode, message] of [['quota', /quota/], ['unavailable', /unavailable/], ['network', /reached/],
-    ['safety', /declined/], ['invalid', /invalid/]]) {
+  for (const [mode, message, attempts = 1] of [['quota', /quota/], ['unavailable', /unavailable/], ['network', /reached/],
+    ['safety', /declined/], ['invalid', /invalid/], ['server-error', /HTTP 500/],
+    ['provider-delay', /HTTP 503/], ['overloaded', /HTTP 503/, 2]]) {
     outcome = mode;
-    assert.match((await f.call(path, { consent: true }, 502)).error, message);
+    const previousCalls = calls;
+    const failure = await f.call(path, { consent: true }, 502);
+    assert.match(failure.error, message);
+    assert.doesNotMatch(failure.error, /Private upstream details/);
+    assert.equal(calls - previousCalls, attempts);
     assert.equal((await f.call('/entries/' + id)).original, note);
   }
   outcome = 'hold';
+  const beforeProcessing = calls;
   const processing = f.call(path, { consent: true });
   while (!release) await new Promise(resolve => setTimeout(resolve, 5));
   await f.call(path, { consent: true }, 409);
   release();
   assert.deepEqual((await processing).review, output);
   assert.deepEqual((await f.call(path, { consent: true })).review, output);
-  assert.equal(calls, 6);
+  assert.equal(calls, beforeProcessing + 1);
   assert.equal((await f.call('/entries?q=quiet%20lanterns'))[0].id, id);
+  const retry = await f.commit();
+  outcome = 'retry';
+  const beforeRetry = calls;
+  assert.deepEqual((await f.call('/entries/' + retry.id + '/review', { consent: true })).review, output);
+  assert.equal(calls, beforeRetry + 2);
   const manual = await f.commit(note, manualTitle);
   outcome = 'manual';
   assert.deepEqual((await f.call('/entries/' + manual.id + '/review', { consent: true })).review, grammarOnly);

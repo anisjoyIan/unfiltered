@@ -281,7 +281,7 @@ export function Detail({ id, back, notify }: { id: string; back: () => void; not
       </section>
     </>}
     {consent && <Modal title="Send this thought to Gemini?" onClose={() => setConsent(false)}>
-      <p className="muted">Google may use content submitted through its free API to improve its products. Keep sensitive personal writing offline. Only this thought’s original text will be sent.</p>
+      <p className="muted">Google may use content submitted through its free API to improve its products. Keep sensitive personal writing offline. Unfiltered sends only this thought’s original text and may retry once if Gemini is temporarily unavailable.</p>
       <div className="action-row">
         <button className="button secondary" type="button" onClick={() => setConsent(false)}>Keep offline</button>
         <button className="button primary" type="button" onClick={() => {

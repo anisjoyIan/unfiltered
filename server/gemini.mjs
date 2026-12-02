@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 export const defaultModel = 'gemini-3.1-flash-lite';
 export const modelPattern = /^gemini-[a-z0-9][a-z0-9.-]{1,79}$/;
 export const maxAiCharacters = 18000;
@@ -69,21 +71,25 @@ export async function reviewThought({ apiKey, model, original, generateTitle, fe
   if (/^gemini-3[.-]/.test(model)) config.thinkingConfig = { thinkingLevel: 'MINIMAL' };
   if (/^gemini-2\.5-flash/.test(model)) config.thinkingConfig = { thinkingBudget: 0 };
 
+  const timeout = AbortSignal.any([signal, AbortSignal.timeout(65000)]);
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  const options = {
+    method: 'POST', redirect: 'error', signal: timeout,
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: generateTitle ? tutorInstruction + '\n\n' + titleInstruction : tutorInstruction }] },
+      contents: [{ role: 'user', parts: [{ text: original }] }],
+      generationConfig: config,
+    }),
+  };
   let response;
   try {
-    response = await fetchImpl(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
-      {
-        method: 'POST', redirect: 'error',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(65000)]),
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: generateTitle ? tutorInstruction + '\n\n' + titleInstruction : tutorInstruction }] },
-          contents: [{ role: 'user', parts: [{ text: original }] }],
-          generationConfig: config,
-        }),
-      },
-    );
+    response = await fetchImpl(url, options);
+    if (response.status === 503 && !response.headers.has('retry-after')) {
+      await response.body?.cancel();
+      await delay(1000, undefined, { signal: timeout });
+      response = await fetchImpl(url, options);
+    }
   } catch {
     throw new Error('Gemini could not be reached. Check your connection and retry.');
   }
@@ -91,7 +97,8 @@ export async function reviewThought({ apiKey, model, original, generateTitle, fe
   if (response.status === 404) throw new Error('This Gemini model is unavailable. Check Settings.');
   if ([401, 403].includes(response.status)) throw new Error('Gemini rejected the API key or project access. Check Settings.');
   if (response.status === 400) throw new Error('Gemini rejected this request. Check the API key and model in Settings.');
-  if (!response.ok) throw new Error('Gemini is temporarily unavailable. You can retry.');
+  if (response.status === 503) throw new Error('Gemini is temporarily unavailable (HTTP 503). Try later or choose another model in Settings.');
+  if (!response.ok) throw new Error(`Gemini returned HTTP ${response.status}. Try later or check the selected model in Settings.`);
   const body = await response.json().catch(() => null);
   const candidate = body?.candidates?.[0];
   if (body?.promptFeedback?.blockReason || ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT',
@@ -110,3 +117,4 @@ export async function reviewThought({ apiKey, model, original, generateTitle, fe
   }
   return validatedResult(value, generateTitle);
 }
+
