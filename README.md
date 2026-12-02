@@ -7,6 +7,35 @@ I wanted a place to write down what I actually think, even when the words are me
 Unfiltered is the journal I wanted to use. It runs on my computer, encrypts my entries, and keeps my original words exactly as I saved them. If I want writing feedback, I choose which thought to send to Gemini. Its suggestions sit beside my original.
 Unfiltered is a local journal for saving original thoughts and optionally using Gemini as an English writing tutor. Once you save a thought permanently, you can read it, copy it, and append reflections.
 
+<!-- Place this image directly below the existing # Unfiltered heading. -->
+
+![Unfiltered wordmark and u. monogram on a charcoal and slate-blue background](docs/images/unfiltered-cover.png)
+
+<!-- If you already have a Why I built this section, keep your version. -->
+
+## Why I built this
+
+I wanted a place to write down what I actually think, even when the words are messy. I also wanted to improve my written English while choosing when to ask for feedback.
+
+Unfiltered runs on my computer and encrypts my journal. Once I save an original, I can read it, copy it, and add reflections. When I choose to send a thought to Gemini, the writing feedback sits alongside the original.
+
+<!-- Put this section before the existing Windows installation instructions. -->
+
+## A look inside
+
+### Writing a thought
+
+Write with an optional title and let the vault save your draft as you type.
+
+![New thought editor showing a short sample, word count, draft status, and permanent-save button](docs/images/journal-editor.png)
+
+### Reviewing a thought
+
+The original, refined text, and grammar explanations each have their own place. The screenshot uses a fictional entry and sample feedback.
+
+![A sample journal entry with its original text, refined version, and explained grammar corrections](docs/images/writing-feedback.png)
+
+
 ## Install on Windows
 
 1. Install [Node.js LTS](https://nodejs.org/en/download) if needed. Unfiltered supports Node.js 26.14.0 and newer 26.x releases, as well as Node.js 24.14.0 and newer 24.x releases. The standard Windows installer includes npm. Reopen any Command Prompt windows after installing.
