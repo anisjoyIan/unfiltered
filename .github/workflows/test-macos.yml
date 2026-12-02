@@ -1,0 +1,25 @@
+name: Test Unfiltered on macOS
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.14.0'
+      - run: npm ci --include=dev
+      - run: npm run build
+      - run: npm test
+      - name: Check production startup
+        run: |
+          UNFILTERED_DATA_DIR="$RUNNER_TEMP/unfiltered-vault" node server/index.mjs &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:3000/api/status
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
